@@ -1,122 +1,66 @@
-# gaokao-600
+# 高考冲刺 600 分
 
-🎯 高考冲刺 600 分:面向高三学生的 AI 网页学习伴侣——智能作文批改、错题间隔重复、个性化学习计划
+面向高三学生的单用户学习工作台。可以录入模拟考试成绩、整理错题、生成百日学习计划并查看周复盘。作文批改和拍照识别需要另接模型。「600 分」是项目名称，不是提分承诺。界面的目标分、诊断和建议不能替代实际考试或教师判断。
 
-## Business Context
+## 本地试用
 
-- **Category:** education product
-- **Audience:** learners, teachers, parents, and education operators who need a clearer learning or exam-prep workflow.
-- **Repository status:** Public repository. Keep examples, docs, and issues free of credentials, private data, and machine-specific paths.
-- **Topics:** ai, edtech, education, fastapi, gaokao, gemini, nextjs, spaced-repetition, typescript
+不需要账号或模型密钥。后端部署配置使用 Python 3.11，前端可用 Node.js 24 和 npm。从干净检出开始，不配置外部数据库或模型。先在一个终端启动后端：
 
-## What This Project Is For
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+ALLOWED_ORIGINS=http://127.0.0.1:3000 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
 
-- 🎯 高考冲刺 600 分:面向高三学生的 AI 网页学习伴侣——智能作文批改、错题间隔重复、个性化学习计划.
-- Give users a concrete learning workflow instead of a loose collection of content.
-- Make practice, feedback, review, or recommendation steps easier to repeat.
-
-## Where It Fits
-
-This repository supports productized learning workflows: diagnostic input, guided practice, review loops, and clearer handoff between learner, teacher, and software.
-
-## Technical Overview
-
-- **Primary language:** TypeScript
-- **Detected stack:** TypeScript, Node.js, Python dependencies, Docker, Next.js, React, Tailwind CSS
-- **Default branch:** `main`
-- **Visibility:** `PUBLIC`
-- **License:** MIT License
-
-## Repository Map
-
-- `backend`
-- `frontend`
-- `.env.example`
-- `Dockerfile`
-- `LICENSE`
-- `README.md`
-- `SECURITY.md`
-
-## Quick Start
-
-Use the commands that match the current project state:
+后端启动时创建 SQLite 表，默认文件是 `backend/gaokao.db`。另开终端，从仓库根目录启动前端：
 
 ```bash
 cd frontend
-npm install --registry=https://registry.npmjs.org
-npm run dev
-npm start
-npm run build
-npm run lint
+npm ci --ignore-scripts
+NEXT_PUBLIC_API_URL=http://127.0.0.1:8000 npm run dev -- --hostname 127.0.0.1
 ```
 
-| Command | Purpose |
-|---|---|
-| `npm install --registry=https://registry.npmjs.org` | Install frontend dependencies (run from `frontend`). |
-| `npm run dev` | next dev |
-| `npm start` | next start |
-| `npm run build` | next build |
-| `npm run lint` | eslint . |
+访问 `http://127.0.0.1:3000/`，首页会转到工作台。可以录一条合成错题，例如数学题「1+1 等于多少」，再回到错题列表确认记录。后端 API 说明在 `http://127.0.0.1:8000/docs`。仅启动前端时，界面能加载，但不能完成数据读写。
 
-| 变量 | 说明 |
-|------|------|
-| `GEMINI_API_KEY` | Google Gemini API 密钥（[在此获取](https://aistudio.google.com/apikey)） |
-| `NEXT_PUBLIC_API_URL` | 前端调用的后端地址（默认 `http://localhost:8000`） |
-| `ALLOWED_ORIGINS` | 后端允许的跨域来源，逗号分隔（默认 `http://localhost:3000`，生产填真实前端域名） |
-| `GEMINI_MODEL` | 可选，覆盖默认模型（默认 `gemini-2.5-flash`） |
-| `DATABASE_URL` | 可选，PostgreSQL/Supabase 连接串；不设则用本地 SQLite |
-| `DEFAULT_USER_ID` | 可选，单用户模式下的默认用户 id（默认 `1`） |
+不接模型也能试用成绩、手动错题、计划和周统计。AI 批改、拍照识别和类似题生成不是离线功能。若前端浏览器请求外部字体，字体加载失败时会使用系统字体。
 
-## Operating Notes
+## 验证与维护
 
-- Keep real credentials out of the repository. Use local environment files, GitHub repository secrets, or the deployment platform secret manager.
-- If a `.env.example` file exists, treat it as documentation only; never commit filled-in `.env` files.
-- Before publishing screenshots, demos, or client examples, remove private names, internal paths, account IDs, and API endpoints.
-- The `Repository Hygiene` workflow is a lightweight guardrail, not a replacement for product-specific tests.
+| 文件或目录 | 用途 |
+| --- | --- |
+| [`frontend/src/app/`](frontend/src/app) | Next.js 页面与工作台入口。 |
+| [`backend/app/main.py`](backend/app/main.py) | FastAPI 入口、路由和 CORS 配置。 |
+| [`backend/app/services/`](backend/app/services) | 计划、分数诊断、错题复习、周统计和模型适配。 |
+| [`backend/tests/`](backend/tests) 与 [`frontend/tests/`](frontend/tests) | 后端输入边界和前端日期回归。 |
+| [`Dockerfile`](Dockerfile) 和 [`backend/`](backend) | 有容器和平台启动配置，不代表已验证上线。 |
 
-## Delivery Checklist
+装好上述依赖后，从仓库根目录运行：
 
-- [ ] README describes the user, business outcome, and operating boundary.
-- [ ] Setup or preview commands are current and do not rely on private machine state.
-- [ ] No real secrets, private user data, or machine-local state are tracked.
-- [ ] Screenshots, demos, or sample outputs are safe to share publicly when the repository is public.
-- [ ] Product-specific tests or smoke checks are documented before production use.
+```bash
+(cd backend && .venv/bin/python -m unittest discover -s tests -v)
+(cd frontend && npm test && npm run lint && NEXT_TELEMETRY_DISABLED=1 npm run build)
+```
 
-## Roadmap
+后端测试用内存 SQLite 和模拟模型响应。前端测试核对本地日期和界面代码约定。通过这些检查不代表浏览器交互、真实模型、部署或学习成效已经验证。
 
-- Tighten the fastest path from clone to useful demo.
-- Add project-specific screenshots, sample outputs, or a short walkthrough where useful.
-- Promote repeated manual steps into scripts, tests, or documented workflows.
-- Keep security, privacy, and licensing boundaries explicit as the project evolves.
+## 安全说明 / Security
 
-## Maintainer Notes
+- **单用户、无认证。** 所有请求共享一个默认用户（`DEFAULT_USER_ID` 默认是 `1`）。CORS 不是登录机制。不要把这一版本作为公开的多用户服务部署，也不要使用真实学生信息试用。
+- **本地数据。** 默认使用 SQLite。可通过 `DATABASE_URL` 指定其他数据库。使用 PostgreSQL 时还需按 [依赖清单](backend/requirements.txt) 安装对应驱动。
+- **外部模型。** 只有需要 AI 功能时才配置后端的 `GEMINI_API_KEY`（[获取密钥](https://aistudio.google.com/apikey)）。`GEMINI_MODEL` 可覆盖代码中的默认模型。批改、识别等操作会向 Gemini 发送必要的文字或图片，启用后的周复盘也会发送统计摘要。不要提交含姓名、学号等信息的素材或把密钥写进仓库。
+- **本地地址。** `NEXT_PUBLIC_API_URL` 是前端 API 地址，不用于存放密钥。`ALLOWED_ORIGINS` 控制浏览器允许的来源。使用其他本地端口时，两端的配置应与实际地址一致。
 
-### 部署
+安全问题按 [SECURITY.md](SECURITY.md) 私下报告。
 
-- **前端 — Vercel**：导入仓库，根目录设为 `frontend`，配置 `NEXT_PUBLIC_API_URL`。
-- **后端 — Railway / Render / Docker**：仓库内已含 `Dockerfile`、`railway.json` 与 `Procfile`，可直接部署。
+## 关于作者
 
-## 🤝 关于与连接
-
-作者 **Tony（盛）** 是一名中文培训师，累计服务 6000+ 学员，长期用 AI 打造中文教学与备考工具。这个项目是其中之一——把一线教学经验沉淀成学生每天都能用上的提分工具。
-
-如果它对你或你的学生有帮助，欢迎 ⭐ **[Star 本仓库](https://github.com/shengdabai/gaokao-600)** 并关注 **[@shengdabai](https://github.com/shengdabai)**，这是对作者持续投入最大的鼓励。
-
-**相关项目**
+作者是中文培训师 **Tony（盛）**。欢迎 [关注作者](https://github.com/shengdabai) 或 [为本仓库点 Star](https://github.com/shengdabai/gaokao-600)。
 
 - [gaokao-study-materials](https://github.com/shengdabai/gaokao-study-materials) — 高考备考资料
 - [gaokao-review](https://github.com/shengdabai/gaokao-review) — 高考复习工具
 - [gaokao-assistant](https://github.com/shengdabai/gaokao-assistant) — 高考备考助手
-
-## ⚠️ 安全说明 / Security
-
-本项目当前为**单用户模式**，便于个人使用与本地演示：
-
-- **无认证机制**：所有接口都归属同一个默认用户（`DEFAULT_USER_ID`，默认 `1`），没有登录 / token / session。**请勿在未加认证的情况下把它作为多用户服务公开部署**，否则任何访问者都能读写同一份数据。
-- **CORS 来源限制**：后端允许的跨域来源由环境变量 `ALLOWED_ORIGINS` 控制（逗号分隔，默认 `http://localhost:3000`）。生产部署时务必设置为你的真实前端域名，不要放开为 `*`。
-- **API 密钥**：`GEMINI_API_KEY` 只在后端读取，不会下发到前端；请通过环境变量配置，切勿提交进仓库。
-
-如需多人使用，需自行扩展 `User` 表与认证层（详见 `backend/app/config.py`）。
 
 ## License
 
